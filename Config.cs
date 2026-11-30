@@ -34,6 +34,7 @@ internal sealed class Settings
     public bool KillTree { get; set; } = true;
     public bool SkipWindowsDir { get; set; } = true;         // hog/weird checks ignore programs under C:\Windows
     public bool Paused { get; set; }
+    public bool CheckupShown { get; set; }                   // the check-up opens by itself once
 
     // Older-PC performance helpers
     public HogAction HogAction { get; set; } = HogAction.Throttle;   // slow hogs down instead of closing them
@@ -67,6 +68,7 @@ internal sealed class Settings
 ///   path:PATTERN    full executable path                       (path:C:\Games\*)
 ///   title:PATTERN   any window title of the process            (title:*Premiere*)
 ///   class:PATTERN   any window class of the process            (class:CabinetWClass)
+///   window:NAME/CLASS  only that program's windows of that class, nothing else about the program   (window:msedgewebview2/Chrome_WidgetWin_1)
 /// '#' starts a comment. * and ? are wildcards. Case-insensitive.
 /// </summary>
 internal sealed class PatternList
@@ -97,7 +99,7 @@ internal sealed class PatternList
                 var line = raw.Trim();
                 if (line.Length == 0 || line[0] == '#') continue;
                 string kind = "name", pat = line;
-                foreach (var k in new[] { "path", "title", "class" })
+                foreach (var k in new[] { "path", "title", "class", "window" })
                 {
                     if (line.StartsWith(k + ":", StringComparison.OrdinalIgnoreCase))
                     {
@@ -127,6 +129,17 @@ internal sealed class PatternList
     }
 
     public int Count { get { lock (_lock) return _rules.Count; } }
+
+    /// <summary>True if this exact line is in the list.</summary>
+    public bool Contains(string line) { lock (_lock) return _rules.Any(r => r.Raw.Equals(line, StringComparison.OrdinalIgnoreCase)); }
+
+    /// <summary>A "window:program/class" line. Only asked about a particular window; <see cref="Match"/> never uses these.</summary>
+    public bool MatchWindow(string name, string windowClass)
+    {
+        List<Rule> rules; lock (_lock) rules = _rules;
+        string bare = name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
+        return rules.Any(r => r.Kind == "window" && r.Rx.IsMatch(bare + "/" + windowClass));
+    }
 
     /// <summary>Returns the matching raw line, or null.</summary>
     public string? Match(string name, string? path, IEnumerable<string>? titles = null, IEnumerable<string>? classes = null)
@@ -233,6 +246,7 @@ software_reporter_tool
 #   path:PATTERN    full path of the executable               e.g.  path:C:\Games\*
 #   title:PATTERN   any window title of the process           e.g.  title:*Premiere*
 #   class:PATTERN   any window class of the process           e.g.  class:CabinetWClass
+#   window:NAME/CLASS  only those windows of that program     e.g.  window:msedgewebview2/Chrome_WidgetWin_1
 
 # development tools (long-running, no window, often busy)
 claude

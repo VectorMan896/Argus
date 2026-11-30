@@ -24,6 +24,17 @@ internal static class Learning
         public int Sightings { get; set; }
         public DateTime FirstUtc { get; set; }
         public DateTime LastUtc { get; set; }
+        public string Leave { get; set; } = "";           // the exclusions line if the user says "leave this alone"
+    }
+
+    /// <summary>The exclusions line for an entry. Older entries have none stored: a blocker was listed as "program (windowclass)".</summary>
+    public static string ExclusionFor(Entry e)
+    {
+        if (e.Leave.Length > 0) return e.Leave;
+        int open = e.Program.LastIndexOf(" (", StringComparison.Ordinal);
+        return e.Category == "Invisible blocker" && open > 0 && e.Program.EndsWith(')')
+            ? $"window:{e.Program[..open]}/{e.Program[(open + 2)..^1]}"
+            : e.Program;
     }
 
     private sealed class Data { public List<Entry> Entries { get; set; } = new(); }
@@ -87,13 +98,13 @@ internal static class Learning
             bool changed = false;
             if (e == null)
             {
-                d.Entries.Add(new Entry { Category = category, Program = program, WouldDo = would, Reason = f.Reason, Sightings = 1, FirstUtc = now, LastUtc = now });
+                d.Entries.Add(new Entry { Category = category, Program = program, WouldDo = would, Reason = f.Reason, Sightings = 1, FirstUtc = now, LastUtc = now, Leave = f.ExclusionLine });
                 if (d.Entries.Count > MaxEntries) d.Entries.RemoveAt(0);
                 changed = true;
             }
             else
             {
-                if (now - e.LastUtc > NewSighting) { e.Sightings++; e.Reason = f.Reason; changed = true; }
+                if (now - e.LastUtc > NewSighting) { e.Sightings++; e.Reason = f.Reason; e.Leave = f.ExclusionLine; changed = true; }
                 e.LastUtc = now;
             }
             if (changed) Save(d);

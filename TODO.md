@@ -4,6 +4,8 @@ Ideas and known gaps, roughly in the order they are worth doing. Finished items 
 
 ## Ideas
 
+- [ ] **Check-up, next phases.** The check-up is built ([docs/CHECKUP-PLAN.md](docs/CHECKUP-PLAN.md)). Next: try it on another PC and correct the optional-startup list;
+  then a tray notice for serious items (a nearly full drive), and the better defaults (learning mode holding back only closing, hogs judged per processor).
 - [ ] **Get a code-signing certificate and start signing releases.** Everything else is built: `scripts/sign-file.ps1`, the CI step that signs when the
   `ARGUS_SIGN_PFX_BASE64` / `ARGUS_SIGN_PASSWORD` secrets exist, and the updater's signature policy (see [docs/SIGNING.md](docs/SIGNING.md)). Until a certificate
   is bought and the two secrets are added, releases are unsigned, Windows shows SmartScreen, and the updater cannot tell a taken-over release from a real one.

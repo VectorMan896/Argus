@@ -71,6 +71,7 @@ internal sealed partial class MainForm : Form
         LoadLogTail();
         InitUpdates();
         InitLearning();
+        InitCheckup();
         _watcher.Start();
     }
 
@@ -316,26 +317,5 @@ internal sealed partial class MainForm : Form
             }
             if (wasVisible) ShowMain();
         });
-    }
-
-    // ---- startup registration (used by the Rules page) ----------------------------------------------------
-
-    private static bool IsStartupEnabled()
-    {
-        try { using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run"); return k?.GetValue("Argus") != null; }
-        catch { return false; }
-    }
-
-    private static void SetStartup(bool on)
-    {
-        try
-        {
-            using var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true);
-            if (k == null) return;
-            if (on) k.SetValue("Argus", $"\"{Environment.ProcessPath}\" --hidden");
-            else k.DeleteValue("Argus", false);
-            Log.Write(on ? "Argus will start with Windows." : "Argus will no longer start with Windows.");
-        }
-        catch (Exception ex) { Log.Write("Could not change startup entry: " + ex.Message); }
     }
 }

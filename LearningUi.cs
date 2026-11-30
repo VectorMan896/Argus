@@ -10,6 +10,14 @@ internal sealed class LearningDialog : Form
 {
     public LearningOutcome Outcome { get; private set; }
 
+    private readonly ListView _list;
+
+    internal ListView List => _list;
+
+    /// <summary>Exclusion lines for the unticked entries. The host saves them when the user starts acting or keeps learning.</summary>
+    public List<string> LeaveAlone => _list.Items.Cast<ListViewItem>().Where(i => !i.Checked)
+        .Select(i => Learning.ExclusionFor((Learning.Entry)i.Tag!)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
     public LearningDialog(Settings s)
     {
         Text = "Argus learning mode";
@@ -29,22 +37,37 @@ internal sealed class LearningDialog : Form
         var sub = new Label
         {
             Text = "For now Argus only watches. This is what it WOULD have done with your rules; nothing was closed, slowed down or changed. " +
-                   "When the list looks right, let it start acting.",
+                   "Untick anything Argus should leave alone, then let it start.",
             Font = Theme.Ui(10f), ForeColor = Theme.Muted, BackColor = Theme.Card, AutoSize = false, Bounds = new Rectangle(30, 62, 722, 44),
         };
 
-        var list = new ListView { Bounds = new Rectangle(28, 116, 724, 380) };
-        list.Columns.Add("Program", 210); list.Columns.Add("Kind", 120); list.Columns.Add("Would have", 215); list.Columns.Add("Seen", 55); list.Columns.Add("Last seen", 124);
-        Theme.StyleList(list, false);
-        var entries = Learning.Entries();
+        var list = _list = new ListView { Bounds = new Rectangle(28, 116, 724, 380) };
+        // the last column takes the rest, leaving room for the scroll bar
+        list.Columns.Add("Program", 200); list.Columns.Add("Kind", 118); list.Columns.Add("Would have", 215); list.Columns.Add("Seen", 46); list.Columns.Add("Last seen", 124);
+        Theme.StyleList(list, true);
+        var entries = Learning.Entries().Where(e => !Config.Excl.Contains(Learning.ExclusionFor(e))).ToList();    // already left alone: nothing to decide
         foreach (var e in entries)
         {
-            var it = new ListViewItem(e.Program) { ToolTipText = e.Reason };
+            var it = new ListViewItem(e.Program) { ToolTipText = e.Reason, Tag = e, Checked = true };
             it.SubItems.Add(e.Category); it.SubItems.Add(e.WouldDo); it.SubItems.Add(e.Sightings.ToString());
             it.SubItems.Add(e.LastUtc.ToLocalTime().ToString("MMM d, HH:mm"));
             list.Items.Add(it);
         }
         list.ShowItemToolTips = true;
+        list.ItemChecked += (_, ev) =>
+        {
+            var line = Learning.ExclusionFor((Learning.Entry)ev.Item.Tag!);
+            // entries that share one exclusion line stand or fall together, so the list shows what will really happen
+            foreach (ListViewItem other in list.Items)
+            {
+                var entry = (Learning.Entry)other.Tag!;
+                if (!Learning.ExclusionFor(entry).Equals(line, StringComparison.OrdinalIgnoreCase)) continue;
+                if (other.Checked != ev.Item.Checked) other.Checked = ev.Item.Checked;
+                if (other.SubItems.Count > 2) other.SubItems[2].Text = other.Checked ? entry.WouldDo : "leave it alone";
+                other.ForeColor = other.Checked ? Theme.Text : Theme.Muted;
+            }
+            list.Invalidate();
+        };
 
         var empty = new Label
         {
@@ -55,7 +78,7 @@ internal sealed class LearningDialog : Form
 
         var note = new Label
         {
-            Text = entries.Count == 0 ? "" : $"{entries.Count} thing(s) recorded. Anything set to Ask was never held back: it is on the Needs a decision page.",
+            Text = entries.Count == 0 ? "" : "Unticked items are added to your exclusions (Lists page) when you press Start or Keep learning.",
             Font = Theme.Ui(9f), ForeColor = Theme.Faint, BackColor = Theme.Card, AutoSize = false, Bounds = new Rectangle(28, 502, 724, 22),
         };
 

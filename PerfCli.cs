@@ -43,6 +43,15 @@ internal static class PerfCli
             return;
         }
 
+        if (o.Checkup)
+        {
+            var settings = Config.Settings;
+            var results = Argus.Checkup.Judge(Argus.Checkup.Gather(settings, waiting: -1, Argus.Checkup.MeasureTemp(settings)));
+            P($"Check-up (read-only): {results.Count(x => x.Severity != CheckSeverity.Fine)} worth fixing.");
+            foreach (var c in results) P($"  [{c.Severity,-7}] {c.Title}: {c.Detail}");
+            return;
+        }
+
         if (o.Network)
         {
             var programs = NetProgram.Snapshot(Config.Settings, Config.Excl, Config.Net);
@@ -138,7 +147,8 @@ internal static class PerfCli
         P($"Uptime : {(int)s.Uptime.TotalDays}d {s.Uptime.Hours}h, {s.ProcessCount} processes");
         P("");
         P("Tips:");
-        foreach (var t in Perf.Tips(s, items.Count(i => i.Enabled))) P("  - " + t);
+        var facts = new CheckupFacts(s, items, null, Config.Settings.TempAgeDays, DiskType.OfSystemDrive(), null, Perf.ArgusStartsWithWindows(), -1, Config.Settings.Learning);
+        foreach (var t in Argus.Checkup.Judge(facts).Where(x => x.Severity != CheckSeverity.Fine)) P($"  - {t.Title}. {t.Detail}");
         P("");
         P($"Startup programs ({items.Count(i => i.Enabled)} enabled of {items.Count}):");
         foreach (var i in items)

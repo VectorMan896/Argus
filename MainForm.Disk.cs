@@ -6,7 +6,7 @@ internal sealed partial class MainForm
     private DiskCard _diskCard = null!;
     private readonly Queue<double> _diskRecent = new();           // the last ten readings, for the tip on the Performance page
     private SystemSummary? _lastSummary;
-    private int _lastEnabledStartup;
+    private List<StartupItem> _lastStartup = new();
     private bool _diskTipShown;
 
     private DiskCard BuildDiskCard()
@@ -34,13 +34,19 @@ internal sealed partial class MainForm
     {
         if (_diskRecent.Count < 8) return null;
         double avg = _diskRecent.Average();
-        return avg >= Perf.DiskBusyTipPercent ? new DiskTip(avg, _diskSampler.Kind) : null;
+        return avg >= Checkup.DiskBusyPercent ? new DiskTip(avg, _diskSampler.Kind) : null;
     }
 
+    /// <summary>"What would help most": the check-up's findings, from the numbers this page already has.</summary>
     private void RenderTips()
     {
         if (_lastSummary == null) return;
-        _perfTips.Text = "-  " + string.Join("\r\n\r\n-  ", Perf.Tips(_lastSummary, _lastEnabledStartup, RecentDiskTip()));
+        var facts = new CheckupFacts(_lastSummary, _lastStartup, _oldTemp, Config.Settings.TempAgeDays, _diskSampler.Kind, RecentDiskTip(),
+                                     Perf.ArgusStartsWithWindows(), _waiting, Config.Settings.Learning);
+        var worth = Checkup.Judge(facts).Where(r => r.Severity != CheckSeverity.Fine).ToList();
+        _perfTips.Text = worth.Count == 0
+            ? "Nothing stands out right now. The Check-up button on the Overview lists everything that was looked at."
+            : "-  " + string.Join("\r\n\r\n-  ", worth.Select(r => r.Title + ". " + r.Detail));
     }
 
     private void SlowDownDisk(DiskUser u)

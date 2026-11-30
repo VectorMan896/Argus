@@ -68,17 +68,17 @@ internal sealed partial class MainForm
         grid.RowStyles.Add(new RowStyle(SizeType.Percent, 45));
 
         // hero: the owl, what Argus is doing, and what it has done
-        var hero = new Card { Dock = DockStyle.Fill, Padding = new Padding(30, 26, 30, 26) };
+        var hero = new Card { Dock = DockStyle.Fill, Padding = new Padding(30, 16, 30, 16) };       // short enough for the buttons at the smallest window
         var inner = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = Theme.Card };
-        inner.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 230));
+        inner.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
         inner.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         var logo = new ImageBox(Assets.Load("argus-icon-tile-light.png"), Theme.Card) { Dock = DockStyle.Fill, Margin = new Padding(0, 0, 22, 0) };
         var right = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, BackColor = Theme.Card };
         right.RowStyles.Add(new RowStyle(SizeType.Absolute, 46));
-        right.RowStyles.Add(new RowStyle(SizeType.Absolute, 58));
-        right.RowStyles.Add(new RowStyle(SizeType.Absolute, 96));
+        right.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+        right.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
         right.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-        right.RowStyles.Add(new RowStyle(SizeType.Absolute, 52));
+        right.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
 
         _heroTitle = new Label { Dock = DockStyle.Fill, Font = Theme.Ui(21f, FontStyle.Bold), ForeColor = Theme.Text, BackColor = Theme.Card, TextAlign = ContentAlignment.MiddleLeft };
         _heroSub = new Label { Dock = DockStyle.Fill, Font = Theme.Ui(10f), ForeColor = Theme.Muted, BackColor = Theme.Card };
@@ -88,11 +88,13 @@ internal sealed partial class MainForm
         int col = 0;
         foreach (var s in new[] { _stWaiting, _stClosed, _stSlowed, _stFixed }) { s.Dock = DockStyle.Fill; s.Margin = new Padding(0, 6, 8, 0); stats.Controls.Add(s, col++, 0); }
         var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, BackColor = Theme.Card, WrapContents = false };
-        _btnHeroPause = new PillButton("Pause", "\uE769", PillStyle.Secondary, 140) { Margin = new Padding(0, 4, 10, 0) };
+        _btnHeroPause = new PillButton("Pause", "\uE769", PillStyle.Secondary, 116) { Margin = new Padding(0, 4, 10, 0) };
         _btnHeroPause.Click += (_, _) => TogglePause();
-        var open = new PillButton("Open decisions", "\uEA8F", PillStyle.Primary, 180) { Margin = new Padding(0, 4, 0, 0) };
+        var open = new PillButton("Decisions", "\uEA8F", PillStyle.Primary, 132) { Margin = new Padding(0, 4, 10, 0) };
         open.Click += (_, _) => GoTo(1);
-        actions.Controls.Add(_btnHeroPause); actions.Controls.Add(open);
+        _btnCheckup = new PillButton("Check-up", "", PillStyle.Secondary, 138) { Margin = new Padding(0, 4, 0, 0) };
+        _btnCheckup.Click += (_, _) => ShowCheckup();
+        actions.Controls.Add(_btnHeroPause); actions.Controls.Add(open); actions.Controls.Add(_btnCheckup);
 
         right.Controls.Add(_heroTitle, 0, 0); right.Controls.Add(_heroSub, 0, 1); right.Controls.Add(stats, 0, 2); right.Controls.Add(actions, 0, 4);
         inner.Controls.Add(logo, 0, 0); inner.Controls.Add(right, 1, 0);
@@ -144,8 +146,8 @@ internal sealed partial class MainForm
             : $"Scanning every {s.ScanIntervalSec} s.  Analytics: {HandlingText(s.Analytics)}.  Hogs: {HandlingText(s.Hog)} ({(s.HogAction == HogAction.Throttle ? "slow down" : "close")}).  " +
               $"Blockers: {HandlingText(s.Blocker)}.  Counters since {Stats.Since:HH:mm}.";
         if (s.Learning && !s.Paused)
-            _heroSub.Text = "Learning mode: Argus is watching and writing down what it would do, but it is not closing or changing anything yet. " +
-                            "Press the Learning button at the top to see the list.";
+            _heroSub.Text = "Learning mode: Argus notes what it would do but changes nothing yet. " +
+                            "The Learning button above shows the list.";
         _btnHeroPause.Text = s.Paused ? "Resume" : "Pause";
         _btnHeroPause.Glyph = s.Paused ? "\uE768" : "\uE769";
         _btnHeroPause.Invalidate();
@@ -241,7 +243,7 @@ internal sealed partial class MainForm
             {
                 if (f.Category == Category.Respawn) { _watcher.ResolveRespawn(f, dontAskAgain: true); continue; }      // just stop suggesting
                 if (f.Category == Category.Network) { Trust(f.Path, f.ProcName); continue; }                           // the other checks still apply
-                Config.Excl.Add(f.Category == Category.Blocker && f.WindowClass.Length > 0 ? "class:" + f.WindowClass : f.ProcName);
+                Config.Excl.Add(f.ExclusionLine);
             }
             LoadLists();
             _watcher.ScanNow();
@@ -271,6 +273,7 @@ internal sealed partial class MainForm
 
     private void OnFindings(IReadOnlyList<Finding> list)
     {
+        bool recount = (_waiting > 0) != (list.Count > 0);        // the check-up has a line for "waiting for you"
         _waiting = list.Count;
         var keep = _findings.SelectedItems.Cast<ListViewItem>().Select(i => ((Finding)i.Tag!).Key).ToHashSet();
         _findings.BeginUpdate();
@@ -285,6 +288,7 @@ internal sealed partial class MainForm
         _findings.Visible = list.Count > 0;
         _emptyNote.Visible = list.Count == 0;
         UpdateStatus();
+        if (recount) CountCheckup();
     }
 
     // ---- rules ---------------------------------------------------------------------------------------------------
@@ -349,7 +353,7 @@ internal sealed partial class MainForm
         var opts = new RowCard { Title = "Options" };
         opts.AddRow("Also close child processes", "When Argus closes a program", Tog(s.KillTree, v => s.KillTree = v));
         opts.AddRow("Skip Windows' own programs", "For the hog and suspicious checks", Tog(s.SkipWindowsDir, v => s.SkipWindowsDir = v));
-        opts.AddRow("Start Argus when I sign in", "It runs quietly in the tray", Tog(IsStartupEnabled(), SetStartup));
+        opts.AddRow("Start Argus when I sign in", "It runs quietly in the tray", Tog(Perf.ArgusStartsWithWindows(), Perf.SetArgusStartup));
         var admin = new PillButton(Elevation.IsElevated ? "Running as administrator" : "Restart as administrator", "", PillStyle.Secondary, 230) { Enabled = !Elevation.IsElevated };
         admin.Click += (_, _) => RestartAsAdministrator();
         opts.AddRow("Administrator mode", Elevation.IsElevated ? "Argus can manage protected services. Safety rules still apply." : "Lets Argus manage protected services. All safety rules stay on.", admin);
@@ -424,7 +428,7 @@ internal sealed partial class MainForm
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         var block = ListCard("Blocklist", "Analytics and telemetry programs Argus closes. A plain line is a program name (chrome or chrome.exe). path:C:\\Tools\\* matches a file path. It only looks at the file name, never folder names.",
             out _blockBox, "Save blocklist", () => Config.BlockPath, Config.Block);
-        var excl = ListCard("Exclusions", "Argus never touches these. Prefixes: path:  title:  class:      e.g.  obs64      path:C:\\Games\\*      title:*Premiere*      class:CabinetWClass",
+        var excl = ListCard("Exclusions", "Argus never touches these. Prefixes: path:  title:  class:  window:      e.g.  obs64      path:C:\\Games\\*      title:*Premiere*      window:NVIDIA Overlay/CEF-OSC-WIDGET",
             out _exclBox, "Save exclusions", () => Config.ExclPath, Config.Excl);
         grid.Controls.Add(block, 0, 0); grid.Controls.Add(excl, 1, 0);
         LoadLists();

@@ -13,7 +13,7 @@ internal sealed class CliOptions
     public int? HungSec, HogSec;
     public double? HogCpu;
     public int? TrimPid, TempDays, ThrottlePid, SlowDiskPid;
-    public bool TrimAll, TempClean, StartupOn, Usage, Disk, Network, UpdateYes, NoRestart;
+    public bool TrimAll, TempClean, StartupOn, Usage, Disk, Network, Checkup, UpdateYes, NoRestart;
     public string? SignatureFile, StartersFile;
     public int? UpdatedFrom;
     public string? StartupName, TempDir;
@@ -47,6 +47,7 @@ internal static class Cli
                 case "--usage": o.Mode = CliMode.Perf; o.Usage = true; break;
                 case "--disk": o.Mode = CliMode.Perf; o.Disk = true; break;
                 case "--network": o.Mode = CliMode.Perf; o.Network = true; break;
+                case "--checkup": o.Mode = CliMode.Perf; o.Checkup = true; break;
                 case "--slow-disk-pid": o.Mode = CliMode.Perf; if (int.TryParse(Next(), out int sdp)) o.SlowDiskPid = sdp; break;
                 case "--signature": o.Mode = CliMode.Perf; o.SignatureFile = Next(); break;
                 case "--starters": o.Mode = CliMode.Perf; o.StartersFile = Next(); break;

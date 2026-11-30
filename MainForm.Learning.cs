@@ -60,6 +60,12 @@ internal sealed partial class MainForm
         ShowMain();
         using var d = new LearningDialog(Config.Settings);
         d.ShowDialog(this);
+        if (d.Outcome is LearningOutcome.Start or LearningOutcome.KeepLearning && d.LeaveAlone is { Count: > 0 } leave)
+        {
+            foreach (var line in leave) Config.Excl.Add(line);
+            LoadLists();                                   // the Lists page must show them, or saving it would drop them again
+            Log.Write($"Learning: left alone from now on: {string.Join(", ", leave)}");
+        }
         switch (d.Outcome)
         {
             case LearningOutcome.Start:

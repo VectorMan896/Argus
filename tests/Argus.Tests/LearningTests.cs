@@ -137,6 +137,66 @@ public sealed class LearningTests : IDisposable
         using (var full = new LearningDialog(s)) { Assert.True(RenderHasInk(full, "learning-window.png")); }
     }
 
+    // ---- choosing per item ----------------------------------------------------------------------------------------------------------
+
+    private static Finding Blocker(string program, string windowClass) =>
+        new() { Category = Category.Blocker, Kind = BlockerKind.TransparentOverlay, ProcName = program, WindowClass = windowClass, Reason = "invisible window", Key = program + windowClass };
+
+    [Fact]
+    public void Leaving_a_window_alone_covers_only_that_programs_windows_of_that_class()
+    {
+        Config.Init(_dir.Path);
+        var f = Blocker("msedgewebview2", "Chrome_WidgetWin_1");
+        Assert.Equal("window:msedgewebview2/Chrome_WidgetWin_1", f.ExclusionLine);
+        Assert.Equal("firefox", F(Category.Hog, "firefox").ExclusionLine);
+
+        Config.Excl.Add(f.ExclusionLine);
+
+        var det = new Detector(Config.Settings, Config.Block, Config.Excl);
+        Assert.True(det.LeftAlone("msedgewebview2", null, "", "Chrome_WidgetWin_1"));
+        Assert.False(det.LeftAlone("msedgewebview2", null, "", "OtherClass"));
+        Assert.False(det.LeftAlone("discord", null, "", "Chrome_WidgetWin_1"));        // another program sharing the window class
+        // and it never takes the program out of the other checks
+        Assert.Null(Config.Excl.Match("msedgewebview2", null, new[] { "" }, new[] { "Chrome_WidgetWin_1" }));
+    }
+
+    [Fact]
+    public void Entries_recorded_before_the_line_was_stored_still_get_the_right_one()
+    {
+        Assert.Equal("window:NVIDIA Overlay/CEF-OSC-WIDGET", Learning.ExclusionFor(new Learning.Entry { Category = "Invisible blocker", Program = "NVIDIA Overlay (CEF-OSC-WIDGET)" }));
+        Assert.Equal("firefox", Learning.ExclusionFor(new Learning.Entry { Category = "Resource hog", Program = "firefox" }));
+    }
+
+    [Fact]
+    public void Each_entry_can_be_unticked_to_be_left_alone_and_is_then_no_longer_listed()
+    {
+        Config.Init(_dir.Path); Learning.Reload(); Learning.Clear();
+        var s = Config.Settings; s.Learning = true;
+        Learning.Record(F(Category.Hog, "firefox"), s);
+        Learning.Record(F(Category.Weird, "firefox"), s);                              // same program, so the same exclusion line
+        Learning.Record(F(Category.Analytics, "tracker"), s);
+        Learning.Record(Blocker("NVIDIA Overlay", "CEF-OSC-WIDGET"), s);
+
+        using (var d = new LearningDialog(s))
+        {
+            Assert.True(RenderHasInk(d, "learning-window-choices.png"));
+            var items = d.List.Items.Cast<ListViewItem>().ToList();
+            Assert.Equal(4, items.Count);
+            Assert.All(items, i => Assert.True(i.Checked));                            // showing the window changes nothing by itself
+            Assert.Empty(d.LeaveAlone);
+
+            items.First(i => i.Text == "firefox").Checked = false;
+            Assert.All(items.Where(i => i.Text == "firefox"), i => { Assert.False(i.Checked); Assert.Equal("leave it alone", i.SubItems[2].Text); });
+            Assert.True(items.Single(i => i.Text == "tracker").Checked);
+            items.Single(i => i.Text.StartsWith("NVIDIA")).Checked = false;
+            Assert.Equal(new[] { "firefox", "window:NVIDIA Overlay/CEF-OSC-WIDGET" }, d.LeaveAlone.OrderBy(x => x).ToArray());
+
+            foreach (var line in d.LeaveAlone) Config.Excl.Add(line);                  // what the main window does on Start / Keep learning
+        }
+        using var again = new LearningDialog(s);
+        Assert.Equal("tracker", Assert.Single(again.List.Items.Cast<ListViewItem>()).Text);
+    }
+
     private static bool RenderHasInk(Form f, string name)
     {
         f.CreateControl(); f.Show(); f.Hide();                               // make sure the list has laid out

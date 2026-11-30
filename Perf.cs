@@ -109,42 +109,36 @@ internal static class Perf
 
     public static double AvailablePercent(SystemSummary s) => s.TotalRam == 0 ? 100 : s.AvailRam * 100.0 / s.TotalRam;
 
-    /// <summary>Plain-language suggestions based on this PC's actual numbers.</summary>
-    /// <summary>The disk counts as "busy for a while" at this average over the last ten seconds.</summary>
-    public const double DiskBusyTipPercent = 85;
-
-    public static List<string> Tips(SystemSummary s, int enabledStartup, DiskTip? disk = null)
-    {
-        var t = new List<string>();
-        double gb = s.TotalRam / 1073741824.0;
-        if (gb < 6)
-            t.Add($"This PC has {gb:0.#} GB of RAM. On older machines RAM is usually the limit: keep browser tabs and background apps down and the startup list short.");
-        if (s.MemLoad >= 80)
-            t.Add($"Memory is {s.MemLoad}% full right now. Try \"Free up memory\", or close programs you aren't using.");
-        if (disk is { } d)
-        {
-            const string who = "The Disk card shows which program is using it.";
-            t.Add(d.Kind == DiskKind.Hdd
-                ? $"The disk has been busy about {d.Busy:0}% of the time. A spinning hard disk can only do one thing at a time, so everything else waits. {who} " +
-                  "Windows Search indexing, updates and scans are common causes: let them finish before starting other heavy work."
-                : $"The disk has been busy about {d.Busy:0}% of the time. {who}");
-        }
-        double freePct = s.DiskTotal > 0 ? s.DiskFree * 100.0 / s.DiskTotal : 100;
-        if (freePct < 15)
-            t.Add($"Drive {s.DiskName} has only {freePct:0}% free ({Bytes(s.DiskFree)}). Windows slows down when the system drive is nearly full: clear temp files and uninstall what you don't use.");
-        if (s.Uptime.TotalDays >= 7)
-            t.Add($"This PC has been running {s.Uptime.Days} days without a restart. A restart clears memory leaks and finishes pending updates.");
-        if (enabledStartup > 8)
-            t.Add($"{enabledStartup} programs start with Windows. Untick the ones you don't need every day in the list below (you can tick them again any time).");
-        if (t.Count == 0)
-            t.Add("Nothing stands out right now. Argus keeps watching for background hogs and analytics programs.");
-        return t;
-    }
-
     // ---- startup programs -----------------------------------------------------------------------------
 
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ApprovedBase = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
+
+    private static readonly System.Text.RegularExpressions.Regex Essential =
+        new("security|defender|audio|realtek|touchpad|driver|nvidia|intel|amd|bluetooth", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>Looks like part of Windows, security or a hardware driver: asked about before switching off, and never suggested.</summary>
+    public static bool LooksEssential(StartupItem item) =>
+        Essential.IsMatch(item.Name) || Essential.IsMatch(item.Publisher) || item.Publisher.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);
+
+    public static bool ArgusStartsWithWindows()
+    {
+        try { using var k = Registry.CurrentUser.OpenSubKey(RunKey); return k?.GetValue("Argus") != null; }
+        catch { return false; }
+    }
+
+    public static void SetArgusStartup(bool on)
+    {
+        try
+        {
+            using var k = Registry.CurrentUser.OpenSubKey(RunKey, true);
+            if (k == null) return;
+            if (on) k.SetValue("Argus", $"\"{Environment.ProcessPath}\" --hidden");
+            else k.DeleteValue("Argus", false);
+            Log.Write(on ? "Argus will start with Windows." : "Argus will no longer start with Windows.");
+        }
+        catch (Exception ex) { Log.Write("Could not change startup entry: " + ex.Message); }
+    }
 
     public static List<StartupItem> StartupItems()
     {

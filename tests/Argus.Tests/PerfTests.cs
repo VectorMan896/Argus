@@ -6,38 +6,6 @@ namespace Argus.Tests;
 
 public sealed class PerfTests
 {
-    private static SystemSummary Healthy() => new()
-    {
-        TotalRam = 16UL << 30, AvailRam = 10UL << 30, MemLoad = 37,
-        DiskFree = 400L << 30, DiskTotal = 900L << 30, DiskName = "C:", Uptime = TimeSpan.FromHours(5), ProcessCount = 200,
-    };
-
-    [Fact]
-    public void Healthy_pc_gets_the_all_clear()
-    {
-        var tips = Perf.Tips(Healthy(), 3);
-        Assert.Single(tips);
-        Assert.Contains("Nothing stands out", tips[0]);
-    }
-
-    [Fact]
-    public void Tips_react_to_each_problem()
-    {
-        var s = Healthy();
-        s.TotalRam = 4UL << 30; s.AvailRam = 400UL << 20; s.MemLoad = 90;
-        s.DiskFree = 50L << 30;                       // 5% of 900 GB
-        s.Uptime = TimeSpan.FromDays(12);
-
-        string all = string.Join("\n", Perf.Tips(s, 12));
-
-        Assert.Contains("GB of RAM", all);
-        Assert.Contains("90% full", all);
-        Assert.Contains("only 6% free", all);
-        Assert.Contains("12 days", all);
-        Assert.Contains("12 programs start with Windows", all);
-        Assert.DoesNotContain("Nothing stands out", all);
-    }
-
     [Fact]
     public void Bytes_formats_sizes()
     {

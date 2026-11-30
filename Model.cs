@@ -25,6 +25,9 @@ internal sealed class Finding
     public List<PersistenceSource>? Sources;          // Respawn findings: what keeps restarting the program
     public DateTime First = DateTime.Now;
 
+    /// <summary>The exclusions.txt line for "leave this alone": for a blocking window only that program's windows of that class, otherwise the program.</summary>
+    public string ExclusionLine => Category == Category.Blocker && WindowClass.Length > 0 ? $"window:{ProcName}/{WindowClass}" : ProcName;
+
     public string CategoryLabel => Category switch
     {
         Category.Analytics => "Analytics",

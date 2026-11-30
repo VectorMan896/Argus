@@ -53,8 +53,9 @@ Each category can be set to **Off**, **Ask** or **Auto** on the Rules page (the 
 
 ### First days: learning mode
 A fresh install starts in **learning mode** for 3 days. Argus watches and writes down what it **would** have done with your rules, but it closes,
-slows down and changes nothing. The **Learning** button in the header opens that list (program, what it would have done, how often, when). When it
-looks right, press **Start acting on my rules**; or keep learning, or adjust the rules first. Anything set to *Ask* is never held back: it still shows
+slows down and changes nothing. The **Learning** button in the header opens that list (program, what it would have done, how often, when). **Untick anything
+Argus should leave alone**, then press **Start acting on my rules**; or keep learning, or adjust the rules first. Unticked items are added to your exclusions (a
+blocking window only as that program's windows of that class), where you can remove them again. Anything set to *Ask* is never held back: it still shows
 on the Needs a decision page. Upgrading from an older version does not turn learning mode on; you can switch it on or off under *Rules > Options*.
 
 ### Programs that keep coming back
@@ -93,8 +94,15 @@ Press **Ctrl+Alt+K** (or use the button / tray menu). A border follows the windo
 invisible click-catcher). Click to select; right-click or Esc cancels. You get the full stack of windows under the click with
 *Close window*, *Close program*, *Kill program now*, *Hide window*, *Make click-through* and *Exclude program*.
 
+### Check-up
+The first time Argus opens (once more for people updating from a version without it) it looks at the PC and lists what it checked: what is **worth fixing** and what is
+**fine**. It covers space on the system drive, old temporary files, startup entries that point at a missing file, launchers, chat apps and updaters that start with
+Windows, memory, time since the last restart, the type of system drive, whether Argus starts with Windows, anything waiting for a decision, and learning mode.
+Where Argus can safely help there is a button; nothing changes until you press it. Open it again with **Check-up** on the Overview. `Argus.exe --checkup` prints the
+same read-only. Programs not on the short startup list get no opinion, and Windows, security and driver entries are never suggested for switching off.
+
 ### Older-PC performance
-- Plain-language tips based on your real RAM, free disk space, uptime and startup list.
+- *What would help most*: the check-up's findings, from this PC's real numbers.
 - **Disk activity:** a live graph of how busy the disk is, whether it is a spinning hard disk or an SSD, and which programs are using it right now. *Slow down selected*
   lowers that program's disk priority (nothing is closed; it resets when the program restarts). Core Windows programs are listed but never touched. A tip appears when the
   disk has been busy for a while. Only read while the Performance page is open.
@@ -127,6 +135,7 @@ obs64                     # program name
 path:C:\Games\*           # file path
 title:*Premiere*          # window title
 class:CabinetWClass       # window class
+window:NVIDIA Overlay/CEF-OSC-WIDGET    # only that program's windows of that class
 ```
 
 ## Safety
@@ -152,6 +161,7 @@ Argus.exe --perf                                       # read-only performance o
 Argus.exe --usage [--sample N]                         # print CPU and GPU load once a second
 Argus.exe --disk [--sample N]                          # disk busy time, speed, drive type and the busiest programs (read-only)
 Argus.exe --network                                    # programs with connections, their listening ports and what stands out (read-only)
+Argus.exe --checkup                                    # what was checked, what is fine, what would help (read-only)
 Argus.exe --signature FILE                             # is this file digitally signed, and by whom (read-only)
 Argus.exe --starters FILE                              # what service / task / startup entry starts this program (read-only)
 Argus.exe --update [--yes] [--no-restart]              # look for a newer release; --yes installs it (portable exe only)
@@ -187,7 +197,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 This writes `dist/Argus-<version>-win-x64.zip` and its `.sha256` checksum. The first publish downloads the .NET runtime packs from NuGet.
 The first launch of the portable exe is a few seconds slower because it unpacks its native files to `%TEMP%`.
 
-Run the automated tests (286 so far; they only use throwaway programs, folders and registry entries):
+Run the automated tests (303 so far; they only use throwaway programs, folders and registry entries):
 
 ```bash
 dotnet test tests/Argus.Tests/Argus.Tests.csproj

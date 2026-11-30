@@ -180,7 +180,7 @@ internal sealed class Detector
 
                 if (w.IsInvisibleClickCatcher && (long)w.Rect.Width * w.Rect.Height >= _s.MinOverlayArea)
                 {
-                    if (_excl.Match(pname, pi.Path, new[] { w.Title }, new[] { w.Class }) != null) continue;
+                    if (LeftAlone(pname, pi.Path, w.Title, w.Class)) continue;
                     results.Add(new Finding
                     {
                         Key = "B:" + w.Hwnd,
@@ -198,7 +198,7 @@ internal sealed class Detector
                     IntPtr owner = Native.GetWindow(w.Hwnd, Native.GW_OWNER);
                     bool ownerUnfocused = owner != IntPtr.Zero && fgRoot != owner && fgRoot != w.Hwnd;
                     bool stale = age >= _s.StalePopupSeconds || (ownerUnfocused && age >= 5);
-                    if (stale && _excl.Match(pname, pi.Path, new[] { w.Title }, new[] { w.Class }) == null)
+                    if (stale && !LeftAlone(pname, pi.Path, w.Title, w.Class))
                     {
                         results.Add(new Finding
                         {
@@ -238,6 +238,10 @@ internal sealed class Detector
     }
 
     // ---- helpers ------------------------------------------------------------------------------------
+
+    /// <summary>Whether the exclusions cover this particular window.</summary>
+    internal bool LeftAlone(string name, string? path, string title, string windowClass) =>
+        _excl.Match(name, path, new[] { title }, new[] { windowClass }) != null || _excl.MatchWindow(name, windowClass);
 
     private static bool IsPopupHost(WinInfo w) =>
         w.Class.Contains("PopupWindowSiteBridge", StringComparison.OrdinalIgnoreCase)

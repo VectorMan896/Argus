@@ -1,12 +1,15 @@
 # Session Handoff & Task State
 
 Current state: **Argus 0.6.0 is released** (commit `dd228b8`, tag `v0.6.0`, GitHub release with the zip and checksum, CI green). 249 tests pass.
-Network monitoring (phases 1 and 2) is built on top of it, not yet committed.
+Network monitoring and the learning-window choices come after it and are not released.
 
 ## Pending Work Items
-- [ ] Network monitoring phases 1 and 2 are built and **uncommitted** (Network.cs, NetworkRules.cs, NetworkUi.cs, MainForm.Network.cs, the network parts of
-  Detector.cs; 37 tests in NetworkTests.cs; 286 pass). Differences from the plan are listed at the top of docs/NETWORK-MONITORING-PLAN.md. Next: the user
-  decides on commit and release number (0.7.0 would fit), then tunes the rules from real findings before phases 3 and 4.
+- [ ] Check-up phase 1 is built and **uncommitted**, together with the learning-window tick boxes (303 tests pass). Neither is released; the user's installed copy
+  has neither. A 0.7.0 release would carry them and the network page. Then: the user corrects the optional-startup list in Checkup.cs, phase 2 (notices),
+  phase 3 (defaults; needs decisions 2 and 3 in docs/CHECKUP-PLAN.md).
+- [ ] Network monitoring (phases 1 and 2) is committed and pushed (7da7591, CI green), not released. Tune the rules from real findings before phases 3 and 4.
+- [ ] Per-item choices in the learning window (and the narrow `window:program/class` exclusion) are built and **uncommitted**; 289 tests pass. The user's running
+  copy does not have it yet, so they should not press Start in the old window. A 0.7.0 release would carry both.
 - [ ] Disk monitoring second part, disk health, and the known-unwanted-software list are in `TODO.md` (all plans, nothing built).
 - [ ] Privacy cleanup of the pushed repo, waiting on the user's GitHub noreply address: rewrite local history with it, drop
   `assets/source/ui-reference.webp` and the mentions of it, then the user recreates the repo and pushes again.

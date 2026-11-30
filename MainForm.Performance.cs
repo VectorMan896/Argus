@@ -1,5 +1,3 @@
-using System.Text.RegularExpressions;
-
 namespace Argus;
 
 internal sealed partial class MainForm
@@ -8,9 +6,6 @@ internal sealed partial class MainForm
     private readonly ListView _startupList = new();
     private PillButton _bTrim = null!, _bScanTemp = null!, _bCleanTemp = null!;
     private bool _loadingStartup;
-
-    private static readonly Regex Sensitive = new("security|defender|audio|realtek|touchpad|driver|nvidia|intel|amd|bluetooth",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private Control BuildPerformance()
     {
@@ -80,7 +75,7 @@ internal sealed partial class MainForm
             $"Memory {Perf.Bytes((long)(s.TotalRam - s.AvailRam))} of {Perf.Bytes((long)s.TotalRam)} ({s.MemLoad}%)    " +
             $"Drive {s.DiskName} {Perf.Bytes(s.DiskFree)} free\r\n" +
             $"Up {(int)s.Uptime.TotalDays}d {s.Uptime.Hours}h    {s.ProcessCount} processes    {enabled} of {items.Count} startup programs on";
-        _lastSummary = s; _lastEnabledStartup = enabled;
+        _lastSummary = s; _lastStartup = items;
         RenderTips();
 
         _loadingStartup = true;
@@ -105,7 +100,7 @@ internal sealed partial class MainForm
         bool want = it.Checked;
         if (want == item.Enabled) return;
 
-        if (!want && (Sensitive.IsMatch(item.Name) || Sensitive.IsMatch(item.Publisher) || item.Publisher.Contains("Microsoft", StringComparison.OrdinalIgnoreCase)))
+        if (!want && Perf.LooksEssential(item))
         {
             var ans = MessageBox.Show(this,
                 $"\"{item.Name}\" looks like part of Windows or a hardware driver.\nStopping it from starting is usually fine, but leaving it on is the safe choice.\n\nStop it from starting anyway?",
@@ -156,7 +151,7 @@ internal sealed partial class MainForm
         finally { _bTrim.Enabled = true; }
     }
 
-    private async Task TempAsync(bool clean)
+    private async Task TempAsync(bool clean, IWin32Window? owner = null)
     {
         string root = Path.GetTempPath();
         int days = Config.Settings.TempAgeDays;
@@ -172,7 +167,7 @@ internal sealed partial class MainForm
         }
         if (scan.Files == 0) { _perfResult.ForeColor = Theme.Good; _perfResult.Text = $"No files older than {days} days in your temp folder."; return; }
 
-        var ans = MessageBox.Show(this,
+        var ans = MessageBox.Show(owner ?? this,
             $"Delete {scan.Files} files ({Perf.Bytes(scan.Bytes)}) older than {days} days from your temp folder?\n\n{root}\n\n" +
             "Only old files in that folder are removed; files in use are skipped. This cannot be undone.",
             "Argus", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);

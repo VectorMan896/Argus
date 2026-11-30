@@ -8,6 +8,26 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 ## [Unreleased]
 
 ### Added
+- **Check-up.** On a new machine Argus looked as if it did nothing. Now, the first time it opens (and once after updating), it lists what it checked about the PC, what is
+  fine and what would help, with a button where it can safely do something: Windows storage settings for a full drive, the temp cleanup (still confirmed), switching off a
+  startup entry that is broken or optional (reversible), freeing memory, starting Argus with Windows, and opening decisions or the learning list. A **Check-up** button on
+  the Overview reopens it and shows how many things are worth fixing. `Argus.exe --checkup` prints it read-only.
+- 14 more tests net (303 in total): every check at and around its threshold, passing checks still listed, essential and unknown startup programs never suggested, and the
+  window.
+
+### Changed
+- *What would help most* on the Performance page now shows the check-up's findings, so there is one source of advice.
+- The Overview card is more compact so its buttons fit at the smallest window size (they were cut off there).
+
+### Fixed
+- The learning window can now be edited item by item: **untick** anything Argus should leave alone before pressing *Start acting on my rules* (or *Keep learning*).
+  Before, the only choices were to accept the whole list or change whole categories. Unticked items are added to the exclusions.
+- *Never touch this again* on a blocking window now leaves only that program's windows of that class alone (`window:program/class`). It used to add the bare window
+  class, which many programs share, and which also took every program using it out of all other checks.
+- The learning window no longer shows a horizontal scroll bar.
+- 3 more tests (289 in total): the narrow window exclusion, older recorded entries, and unticking in the window.
+
+### Added
 - **Network page**: every program with a connection, how many internet hosts it talks to, which ports it listens on, and each connection. It reads the list Windows
   already keeps: no packet capture, no driver, no administrator rights, no lookups, nothing sent anywhere. Read only while the page is open.
 - **Unusual network use**, a new kind of finding that is only ever *Ask*: an unsigned program accepting connections from the network, or online from a temp, downloads,

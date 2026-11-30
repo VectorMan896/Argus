@@ -281,33 +281,6 @@ public sealed class DiskTests : IDisposable
     // that test would change the real shell. The refusal is the same Safety.IsNeverAuto check the other actions use (see SafetyTests), and the test above
     // proves it refuses this very program, which is the one thing a broken refusal could only hurt in the test run itself.
 
-    // ---- tips -----------------------------------------------------------------------------------------------------------------------
-
-    private static SystemSummary Summary() => new()
-    {
-        TotalRam = 16UL << 30, AvailRam = 8UL << 30, MemLoad = 50, DiskFree = 400L << 30, DiskTotal = 900L << 30, DiskName = "C:",
-        Uptime = TimeSpan.FromHours(5), ProcessCount = 200,
-    };
-
-    [Fact]
-    public void A_hard_disk_that_is_busy_gets_the_one_thing_at_a_time_explanation_and_an_ssd_does_not()
-    {
-        string hdd = string.Join("\n", Perf.Tips(Summary(), 3, new DiskTip(97, DiskKind.Hdd)));
-        Assert.Contains("97%", hdd);
-        Assert.Contains("one thing at a time", hdd);
-
-        string ssd = string.Join("\n", Perf.Tips(Summary(), 3, new DiskTip(97, DiskKind.Ssd)));
-        Assert.Contains("97%", ssd);
-        Assert.DoesNotContain("one thing at a time", ssd);
-    }
-
-    [Fact]
-    public void Without_a_busy_disk_there_is_no_disk_tip()
-    {
-        Assert.DoesNotContain("disk has been busy", string.Join("\n", Perf.Tips(Summary(), 3)));
-        Assert.Equal(85, Perf.DiskBusyTipPercent);
-    }
-
     // ---- command line ---------------------------------------------------------------------------------------------------------------
 
     [Fact]
