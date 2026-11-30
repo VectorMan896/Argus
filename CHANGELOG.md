@@ -7,12 +7,23 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-01
+
 ### Added
 - **Check-up.** On a new machine Argus looked as if it did nothing. Now, the first time it opens (and once after updating), it lists what it checked about the PC, what is
   fine and what would help, with a button where it can safely do something: Windows storage settings for a full drive, the temp cleanup (still confirmed), switching off a
   startup entry that is broken or optional (reversible), freeing memory, starting Argus with Windows, and opening decisions or the learning list. A **Check-up** button on
   the Overview reopens it and shows how many things are worth fixing. `Argus.exe --checkup` prints it read-only.
-- 14 more tests net (303 in total): every check at and around its threshold, passing checks still listed, essential and unknown startup programs never suggested, and the
+- **Network page**: every program with a connection, how many internet hosts it talks to, which ports it listens on, and each connection. It reads the list Windows
+  already keeps: no packet capture, no driver, no administrator rights, no lookups, nothing sent anywhere. Read only while the page is open.
+- **Unusual network use**, a new kind of finding that is only ever *Ask*: an unsigned program accepting connections from the network, or online from a temp, downloads,
+  public or roaming folder; a connection out to a port on `network-ports.txt`; an unsigned program talking to 30 or more internet addresses; a remote-access tool
+  (AnyDesk, RustDesk, TeamViewer and others) connected or waiting. Each rule has a switch under *Rules*. Core Windows and exclusions are never judged, and a finding
+  stays while its program runs instead of reappearing with every new connection. It is on (Ask) for existing installs too.
+- *Never touch this again* on such a finding, or **It's mine** on the page, trusts the program for the network rules only.
+- A program already listed as analytics or suspicious now also says when it is connected to the internet.
+- `Argus.exe --network` prints the same per-program list and what stands out, read-only.
+- 54 more tests (303 in total): the check-up at and around each threshold, the network tables, rules and their guards, never automatic, and unticking in the learning
   window.
 
 ### Changed
@@ -25,21 +36,6 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - *Never touch this again* on a blocking window now leaves only that program's windows of that class alone (`window:program/class`). It used to add the bare window
   class, which many programs share, and which also took every program using it out of all other checks.
 - The learning window no longer shows a horizontal scroll bar.
-- 3 more tests (289 in total): the narrow window exclusion, older recorded entries, and unticking in the window.
-
-### Added
-- **Network page**: every program with a connection, how many internet hosts it talks to, which ports it listens on, and each connection. It reads the list Windows
-  already keeps: no packet capture, no driver, no administrator rights, no lookups, nothing sent anywhere. Read only while the page is open.
-- **Unusual network use**, a new kind of finding that is only ever *Ask*: an unsigned program accepting connections from the network, or online from a temp, downloads,
-  public or roaming folder; a connection out to a port on `network-ports.txt`; an unsigned program talking to 30 or more internet addresses; a remote-access tool
-  (AnyDesk, RustDesk, TeamViewer and others) connected or waiting. Each rule has a switch under *Rules*. Core Windows and exclusions are never judged, and a finding
-  stays while its program runs instead of reappearing with every new connection. It is on (Ask) for existing installs too.
-- *Never touch this again* on such a finding, or **It's mine** on the page, trusts the program for the network rules only.
-- A program already listed as analytics or suspicious now also says when it is connected to the internet.
-- `Argus.exe --network` prints the same per-program list and what stands out, read-only.
-- 37 more tests (286 in total): reading the Windows tables from made-up bytes, address classes, a real loopback listener, every rule and its guards, never automatic,
-  the detector's rails on throwaway programs, and the page.
-
 ## [0.6.0] - 2026-11-10
 
 ### Added
@@ -189,7 +185,8 @@ First version.
 - Command line: `--version`, `--scan`, `--apply`, `--stack`, `--pick`, `--perf`, `--hidden`, `--config`, `--tab`.
 - Log file and a note when a closed program keeps being restarted by a service or scheduled task.
 
-[Unreleased]: https://github.com/VectorMan896/Argus/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/VectorMan896/Argus/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/VectorMan896/Argus/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/VectorMan896/Argus/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/VectorMan896/Argus/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/VectorMan896/Argus/compare/v0.3.0...v0.4.0
