@@ -115,7 +115,7 @@ internal sealed class Watcher : IDisposable
 
     /// <summary>True when the result means a program was really closed: not slowed down, not hidden, not refused, not already gone.</summary>
     internal static bool WasClosed(Finding f, string result) =>
-        f.Category is Category.Analytics or Category.Weird or Category.Hung or Category.Hog
+        f.Category is Category.Analytics or Category.Weird or Category.Hung or Category.Hog or Category.Network
         && (result.StartsWith("killed") || result.StartsWith("closed"));
 
     /// <summary>Called for every close, by Argus or by the user. The third close of the same program within ten minutes looks for what restarts it.</summary>

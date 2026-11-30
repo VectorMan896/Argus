@@ -32,14 +32,20 @@ internal sealed partial class MainForm
             MessageBox.Show(this, "Select a program in the list first.", "Argus", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
+        if (f.Category == Category.Respawn) ShowPersistenceDialog(f);
+        else ShowStartersFor(f.ProcName, f.Path);
+    }
+
+    private void ShowStartersFor(string name, string? path)
+    {
         Finding? r;
         var old = Cursor; Cursor = Cursors.WaitCursor;                     // reading Task Scheduler can take a second
-        try { r = f.Category == Category.Respawn ? f : Persistence.FindingFor(f.ProcName, f.Path); }
+        try { r = Persistence.FindingFor(name, path); }
         finally { Cursor = old; }
         if (r == null)
         {
             MessageBox.Show(this,
-                $"No service, scheduled task or startup entry points at {f.ProcName}.\n\nIf it comes back, something else starts it (an installer, an updater, " +
+                $"No service, scheduled task or startup entry points at {name}.\n\nIf it comes back, something else starts it (an installer, an updater, " +
                 "or another program), or it is a core Windows program, which Argus never offers to switch off.",
                 "Argus", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;

@@ -14,6 +14,8 @@ repository's Security tab. Include the Argus version (`Argus.exe --version`), yo
 - Makes no network connections unless you turn on update checks, press **Check now**, or run `--update`. Then it talks only to GitHub
   (`api.github.com`, `github.com`, `*.githubusercontent.com`) over https and sends nothing about your PC: just a normal request with
   `User-Agent: Argus/<version>`. It sends no telemetry and has no other network code.
+- Reads the TCP and UDP tables with their owning process ids (`GetExtendedTcpTable` / `GetExtendedUdpTable`). No packet capture, no driver, no name
+  lookups. Addresses are shown on screen and by `--network`; the activity log records only the program, the port and "internet" or "local network".
 - Writes only to its own settings folder (`%APPDATA%\Argus`, including the list of what it switched off), the `StartupApproved` registry values
   when you toggle a startup program, and (when you ask) old files in your own temp folder. When you choose to switch off what keeps restarting a program
   it also sets one service's start type to Disabled or one scheduled task's enabled flag to off (needs administrator rights for system ones), and

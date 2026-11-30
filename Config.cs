@@ -13,6 +13,14 @@ internal sealed class Settings
     public Handling Hog { get; set; } = Handling.Auto;       // default action only slows the program down (see HogAction)
     public Handling Weird { get; set; } = Handling.Ask;
     public Handling Blocker { get; set; } = Handling.Auto;   // only hides/click-through-ifies a window, never kills
+    public Handling Network { get; set; } = Handling.Ask;    // Off or Ask only (see For): a connection alone is never a reason to act
+
+    // Network rules (see NetworkRules.cs)
+    public bool NetListening { get; set; } = true;
+    public bool NetRiskyFolder { get; set; } = true;
+    public bool NetUnusualPorts { get; set; } = true;
+    public bool NetRemoteAccess { get; set; } = true;
+    public int NetManyHosts { get; set; } = 30;               // 0 = off
 
     public int ScanIntervalSec { get; set; } = 5;
     public int HungSeconds { get; set; } = 20;
@@ -48,6 +56,7 @@ internal sealed class Settings
         Category.Weird => Weird,
         Category.Blocker => Blocker,
         Category.Respawn => Handling.Ask,                 // changing services or tasks is never automatic
+        Category.Network => Network == Handling.Off ? Handling.Off : Handling.Ask,   // even if settings.json says Auto
         _ => Handling.Off,
     };
 }
@@ -155,6 +164,7 @@ internal static class Config
     public static Settings Settings = new();
     public static readonly PatternList Block = new();
     public static readonly PatternList Excl = new();
+    public static readonly NetworkLists Net = new();
 
     public static string SettingsPath => Path.Combine(Dir, "settings.json");
     public static string BlockPath => Path.Combine(Dir, "blocklist.txt");
@@ -178,6 +188,7 @@ internal static class Config
         if (!File.Exists(ExclPath)) File.WriteAllText(ExclPath, DefaultExclusions);
         Block.Load(BlockPath);
         Excl.Load(ExclPath);
+        Net.Load(Dir);
 
         try
         {

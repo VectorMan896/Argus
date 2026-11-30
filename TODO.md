@@ -19,7 +19,10 @@ Ideas and known gaps, roughly in the order they are worth doing. Finished items 
   - Sharper per-program numbers. Today they are file reads and writes including the cache; real disk accesses per program need Windows event tracing, which needs
     administrator rights (a use for *Administrator mode*).
   - Slowing a program down cannot be undone from Argus (it resets when the program restarts). A "put it back" button, with the old priority remembered, would match
-    *Disabled by Argus*.- [ ] **Disk health.** A dying drive is the other reason an old PC crawls (and the one that loses data), so check it as well as how busy it is. Read-only, nothing is
+    *Disabled by Argus*.- [ ] **Network monitoring, later phases.** The Network page and the findings are built (see CHANGELOG and [docs/NETWORK-MONITORING-PLAN.md](docs/NETWORK-MONITORING-PLAN.md)).
+  Next: look at real findings on a few PCs and tune the rules; then decide on traffic volume per program (administrator only), blocking a program with a firewall
+  rule, and host names. Also open: names of services inside svchost, and reloading the three network list files without a restart.
+- [ ] **Disk health.** A dying drive is the other reason an old PC crawls (and the one that loses data), so check it as well as how busy it is. Read-only, nothing is
   ever written to the disk, and no network. Plan:
   - A plain-language verdict per drive on the Performance page and the Disk card: **Healthy**, **Warning** or **Failing**, with what it is based on and what to do
     ("back up your files now"; Argus never runs a repair or `chkdsk` by itself).

@@ -7,6 +7,19 @@ The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Added
+- **Network page**: every program with a connection, how many internet hosts it talks to, which ports it listens on, and each connection. It reads the list Windows
+  already keeps: no packet capture, no driver, no administrator rights, no lookups, nothing sent anywhere. Read only while the page is open.
+- **Unusual network use**, a new kind of finding that is only ever *Ask*: an unsigned program accepting connections from the network, or online from a temp, downloads,
+  public or roaming folder; a connection out to a port on `network-ports.txt`; an unsigned program talking to 30 or more internet addresses; a remote-access tool
+  (AnyDesk, RustDesk, TeamViewer and others) connected or waiting. Each rule has a switch under *Rules*. Core Windows and exclusions are never judged, and a finding
+  stays while its program runs instead of reappearing with every new connection. It is on (Ask) for existing installs too.
+- *Never touch this again* on such a finding, or **It's mine** on the page, trusts the program for the network rules only.
+- A program already listed as analytics or suspicious now also says when it is connected to the internet.
+- `Argus.exe --network` prints the same per-program list and what stands out, read-only.
+- 37 more tests (286 in total): reading the Windows tables from made-up bytes, address classes, a real loopback listener, every rule and its guards, never automatic,
+  the detector's rails on throwaway programs, and the page.
+
 ## [0.6.0] - 2026-11-10
 
 ### Added

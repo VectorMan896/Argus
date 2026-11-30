@@ -1,6 +1,6 @@
 namespace Argus;
 
-internal enum Category { Analytics, Hung, Hog, Weird, Blocker, Respawn }
+internal enum Category { Analytics, Hung, Hog, Weird, Blocker, Respawn, Network }
 
 /// <summary>What to do when a category fires.</summary>
 internal enum Handling { Off, Ask, Auto }

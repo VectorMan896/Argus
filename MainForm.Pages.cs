@@ -240,6 +240,7 @@ internal sealed partial class MainForm
             foreach (var f in Selected())
             {
                 if (f.Category == Category.Respawn) { _watcher.ResolveRespawn(f, dontAskAgain: true); continue; }      // just stop suggesting
+                if (f.Category == Category.Network) { Trust(f.Path, f.ProcName); continue; }                           // the other checks still apply
                 Config.Excl.Add(f.Category == Category.Blocker && f.WindowClass.Length > 0 ? "class:" + f.WindowClass : f.ProcName);
             }
             LoadLists();
@@ -339,6 +340,10 @@ internal sealed partial class MainForm
         react.AddRow("      ...what to do with a hog", "Slow down = lower priority; nothing closes", hogAct);
         react.AddRow("Suspicious programs", "Disguised names, temp-folder programs, odd files", Seg(s.Weird, v => s.Weird = v));
         react.AddRow("Invisible windows that block clicks", "Only made click-through or hidden, never killed", Seg(s.Blocker, v => s.Blocker = v));
+        var net = new Segmented("Off", "Ask");
+        net.SetSilently(s.For(Category.Network) == Handling.Off ? 0 : 1);
+        net.Changed += (_, _) => { s.Network = (Handling)net.SelectedIndex; Config.SaveSettings(); UpdateStatus(); };
+        react.AddRow("Unusual network use", "Never closed or blocked automatically", net);
         left.Controls.Add(react);
 
         var opts = new RowCard { Title = "Options" };
@@ -377,6 +382,13 @@ internal sealed partial class MainForm
         other.AddRow("Free memory when RAM free is below", "0 = never; nothing is closed", Step(0, 50, s.AutoTrimBelowPercent, v => s.AutoTrimBelowPercent = (int)v, 5, " %"));
         other.AddRow("Temp cleanup: files older than", "Cleanup is always manual", Step(1, 365, s.TempAgeDays, v => s.TempAgeDays = (int)v, 1, " days"));
         right.Controls.Add(other);
+        var netRules = new RowCard { Title = "Network rules" };
+        netRules.AddRow("Unsigned program accepting connections", "From other machines on the network", Tog(s.NetListening, v => s.NetListening = v));
+        netRules.AddRow("Unsigned program online from a temp folder", "Also downloads, public and roaming folders", Tog(s.NetRiskyFolder, v => s.NetRiskyFolder = v));
+        netRules.AddRow("Connections to unusual ports", "network-ports.txt in the settings folder", Tog(s.NetUnusualPorts, v => s.NetUnusualPorts = v));
+        netRules.AddRow("Remote-access tool in use", "network-remote-access.txt", Tog(s.NetRemoteAccess, v => s.NetRemoteAccess = v));
+        netRules.AddRow("Unsigned program, many hosts", "Internet addresses at once; 0 = off", Step(0, 500, s.NetManyHosts, v => s.NetManyHosts = (int)v, 5));
+        right.Controls.Add(netRules);
         right.Controls.Add(BuildUpdatesCard());
         return grid;
     }

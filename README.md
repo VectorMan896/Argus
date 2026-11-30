@@ -46,6 +46,7 @@ Settings and the log are in `%APPDATA%\Argus`; delete that too to remove every t
 | Background resource hogs | no visible window and busy CPU/memory for 60 s | slow it down (lower priority + efficiency mode), never close |
 | Suspicious programs | disguised system names, temp-folder programs, random names, no publisher. A valid digital signature clears a program; a broken one raises the alarm | ask you |
 | Invisible blockers | fully transparent windows or stuck popup windows that catch clicks | make click-through / hide |
+| Unusual network use | an unsigned program accepting connections or online from a temp folder, connections to unusual ports, one unsigned program talking to many hosts, a remote-access tool in use | ask you (never automatic) |
 | Keeps coming back | a program closed 3 times in 10 minutes (by Argus or by you) that a service, scheduled task or startup entry restarts | ask you (never automatic) |
 
 Each category can be set to **Off**, **Ask** or **Auto** on the Rules page (the last one is always Ask).
@@ -85,6 +86,7 @@ A slim icon sidebar (white circle = current page) and rounded dark cards:
 | Rules | Off / Ask / Auto per category, thresholds, options (administrator mode, learning mode, what Argus disabled), updates |
 | Lists | the blocklist and the exclusions, editable |
 | Activity | everything Argus did, and why (also on the Overview as a short peek with a button) |
+| Network | every program with a connection: how many, to how many internet hosts, which ports it listens on, what stands out, and each connection |
 
 ### Click a window to close it
 Press **Ctrl+Alt+K** (or use the button / tray menu). A border follows the window under your cursor (orange if it is an
@@ -100,6 +102,22 @@ invisible click-catcher). Click to select; right-click or Esc cancels. You get t
 - **Free up memory:** asks Windows to page out idle background programs. Nothing is closed.
 - **Temp cleanup:** manual only, your own temp folder only, old files only (default 7 days), asks first.
 - Optional auto-free of memory when available RAM drops below a percentage you choose (off by default).
+
+### Network
+Argus reads the list of connections Windows already keeps (no packet capture, no driver, no administrator rights, no lookups, nothing sent anywhere). The
+**Network** page shows it per program; the list is only read for the page while it is open. The watcher reads it each scan and lists what stands out under
+*Needs a decision*:
+
+- an unsigned program that accepts connections from other machines;
+- an unsigned program in a temp, downloads, public or roaming folder that is online or listening;
+- a connection going out to a port in `network-ports.txt`;
+- an unsigned program talking to many internet addresses at once (30 by default);
+- a remote-access tool from `network-remote-access.txt` that is connected or waiting, whoever signed it.
+
+Nothing is ever closed or blocked because of this. **Close / fix selected** ends the program (with the usual protections); **Never touch this again** (or **It's mine**
+on the Network page) adds the program's path to `network-trusted.txt`, which silences only the network rules. Core Windows programs and your exclusions are never
+judged. The three files are in the settings folder; restart Argus after editing one by hand. Each rule has its own switch under *Rules > Network rules*.
+It sees connections that exist when it looks, so very short ones are missed, and it cannot tell how much data was sent.
 
 ### Exclusions
 `exclusions.txt` lists what Argus must never touch. One pattern per line, `*` and `?` wildcards:
@@ -133,6 +151,7 @@ Argus.exe --pick                                       # click-to-close tool wit
 Argus.exe --perf                                       # read-only performance overview
 Argus.exe --usage [--sample N]                         # print CPU and GPU load once a second
 Argus.exe --disk [--sample N]                          # disk busy time, speed, drive type and the busiest programs (read-only)
+Argus.exe --network                                    # programs with connections, their listening ports and what stands out (read-only)
 Argus.exe --signature FILE                             # is this file digitally signed, and by whom (read-only)
 Argus.exe --starters FILE                              # what service / task / startup entry starts this program (read-only)
 Argus.exe --update [--yes] [--no-restart]              # look for a newer release; --yes installs it (portable exe only)
@@ -168,7 +187,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 This writes `dist/Argus-<version>-win-x64.zip` and its `.sha256` checksum. The first publish downloads the .NET runtime packs from NuGet.
 The first launch of the portable exe is a few seconds slower because it unpacks its native files to `%TEMP%`.
 
-Run the automated tests (249 so far; they only use throwaway programs, folders and registry entries):
+Run the automated tests (286 so far; they only use throwaway programs, folders and registry entries):
 
 ```bash
 dotnet test tests/Argus.Tests/Argus.Tests.csproj

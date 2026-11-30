@@ -52,6 +52,7 @@ internal sealed partial class MainForm : Form
         AddPage("", "Rules", "What Argus does when it finds something, and how patient it is", BuildRules());
         AddPage("", "Lists", "What to close, and what to never touch", BuildLists());
         AddPage("", "Activity", "Everything Argus did, and why", BuildLog());
+        AddPage("\uE774", "Network", "Programs and connections", BuildNetwork());
 
         Log.Entry += line => { if (IsHandleCreated) BeginInvoke(() => AppendLog(line)); };
         _watcher.Updated += list => { if (IsHandleCreated) BeginInvoke(() => OnFindings(list)); };
@@ -133,6 +134,7 @@ internal sealed partial class MainForm : Form
         _watcher.Dispose();
         _sampler.Dispose();
         _diskSampler.Dispose();
+        _netTick.Dispose();
         if (!_exitingForUpdate) UpdateRecovery.Confirm();     // a clean exit counts as "the new version worked"
         Application.Exit();
     }

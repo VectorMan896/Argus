@@ -1,41 +1,37 @@
 # Session Handoff & Task State
 
-State of the 0.5.0 work (the five ideas from the TODO "Ideas" list). The five ideas are committed and released as v0.5.0 (2e81f1d, tag and release published, CI green); a follow-up fix is not committed yet.
+Current state: **Argus 0.6.0 is released** (commit `dd228b8`, tag `v0.6.0`, GitHub release with the zip and checksum, CI green). 249 tests pass.
+Network monitoring (phases 1 and 2) is built on top of it, not yet committed.
 
 ## Pending Work Items
-- [ ] Rebuild the portable exe (`scripts/publish.ps1`) and run the full test suite a few more times to look for flaky tests.
-- [ ] The "keeps coming back" fix after 0.5.0 (any close counts, "What restarts it?" button, wording) is uncommitted. **v0.5.0 is already published, so never
-  move that tag**: ship the fix as 0.5.1 (commit, bump `Argus.csproj` to 0.5.1, move the changelog entries from Unreleased to a 0.5.1 section, tag v0.5.1).
+- [ ] Network monitoring phases 1 and 2 are built and **uncommitted** (Network.cs, NetworkRules.cs, NetworkUi.cs, MainForm.Network.cs, the network parts of
+  Detector.cs; 37 tests in NetworkTests.cs; 286 pass). Differences from the plan are listed at the top of docs/NETWORK-MONITORING-PLAN.md. Next: the user
+  decides on commit and release number (0.7.0 would fit), then tunes the rules from real findings before phases 3 and 4.
+- [ ] Disk monitoring second part, disk health, and the known-unwanted-software list are in `TODO.md` (all plans, nothing built).
 - [ ] Privacy cleanup of the pushed repo, waiting on the user's GitHub noreply address: rewrite local history with it, drop
   `assets/source/ui-reference.webp` and the mentions of it, then the user recreates the repo and pushes again.
 - [ ] The v0.4.0 release page notes are empty: the user can paste the output of `scripts\release-notes.ps1 -Version 0.4.0 | clip`.
 - [ ] The real Windows administrator prompt (UAC) can only be checked by hand.
 
-- [ ] **v0.6.0 has no release yet.** The first push failed CI: three disk tests assumed a new program starts at Normal disk priority, but on GitHub's machines programs
-  start at Low (children inherit it). Fixed in the tests (they now set the starting priority) and reproduced locally by running the suite from a Low-priority shell.
-  Once the fix is committed: re-point the tag (`git tag -d v0.6.0`, `git tag -a v0.6.0 -m "Argus 0.6.0"` on the fix commit), then the user pushes `main` and
-  force-pushes the tag (`git push --force origin v0.6.0`); nothing was ever released from the old tag. CI now prints failed tests as annotations (`scripts/ci-test.ps1`).
-- [ ] Disk monitoring second part and disk health are in TODO.md.
+## Completed
+- [x] 0.5.0: publisher check and signature-aware updates (`Authenticode.cs`), first-run learning mode (`Learning.cs`), administrator mode (`Elevation.cs`),
+  programs that keep coming back (`Persistence.cs`). Released as v0.5.0.
+- [x] 0.6.0: Disk card on the Performance page (`Disk.cs`, `DiskUi.cs`, `MainForm.Disk.cs`, `Perf.ThrottleDisk`, `--disk`), "What restarts it?" button, and the fix that
+  makes every real close count towards "keeps coming back". Released as v0.6.0.
+- [x] CI prints failed tests as annotations and in the run summary (`scripts/ci-test.ps1`), because GitHub shows raw logs only to signed-in users.
 
-## Completed Tasks (This Session)
-- [x] Publisher check for "Suspicious" (`Authenticode.cs`, `Detector.cs`): valid signature clears, invalid +3, untrusted +1. Checked by `AuthenticodeTests` and `--signature`.
-- [x] Signed updates (`Updater.cs`, `scripts/sign-file.ps1`, CI, `docs/SIGNING.md`): `SignaturePolicy.AllowUpdate`. Checked by `AuthenticodeTests`/`UpdaterTests`.
-- [x] First-run learning mode (`Learning.cs`, `LearningUi.cs`, `MainForm.Learning.cs`, Watcher). Checked by `LearningTests` (real Watcher) and a render of the window.
-- [x] Administrator mode on request (`Elevation.cs`, Rules page button). Checked by `ElevationTests`; the UAC prompt itself is not tested.
-- [x] Programs that keep coming back (`Persistence.cs`, `PersistenceUi.cs`, `MainForm.Persistence.cs`, Watcher `NoteKill`/`RaiseRespawn`/`ResolveRespawn`,
-  `Category.Respawn`). Checked by `PersistenceTests` (24: fake services, throwaway startup entry and task, real Watcher, two mutation checks) and by
-  `Argus.exe --starters` against the real NVIDIA container (read-only). No real service was changed.
-- [x] Docs and version: README, SAFETY, SECURITY, TODO, CHANGELOG (0.5.0), `Argus.csproj` 0.5.0. Committed as 2e81f1d, tagged and released as v0.5.0.
-- [x] Disk monitoring, first part (Disk card, drive type, who is using the disk, disk-priority slow-down, tip, `--disk`). 248 tests passed. Looked at in the real
-  window with a screenshot. Lesson: a test must never aim a real change at a real core Windows program (a mutation check once lowered explorer.exe's disk priority;
-  it was put back to Normal and that test was removed).
-- [x] CI failure diagnosed from the run page annotations (logs need a GitHub login): inherited disk priority. Lesson: a test must not assume the starting state a parent
-  process passes down (priority, environment); set it explicitly or read it first. Run the suite from a Low-disk-priority shell to check.
-- [x] Real case from the user: `CommonHKFPModuleSvr` (an unsigned fingerprint-reader plugin service in `C:\Users\Public`, restarted by its service recovery action)
-  was flagged Suspicious and kept returning. Fixed so closes by hand and of Suspicious/Hung/Hog count, plus the "What restarts it?" button. 218 tests passed.
+## Lessons worth keeping
+- Never capture the screen to check the UI: another window on top gets captured too. Render only Argus's own window (PrintWindow with
+  flag 2, or DrawToBitmap in a test).
+- A test must never aim a real change at a real core Windows program. A mutation check once lowered `explorer.exe`'s disk priority (put back to Normal, and that test
+  was removed). Prove a refusal on Argus's own process or a throwaway copy of `ping.exe` instead.
+- A test must not assume the starting state a parent process passes down (disk priority, environment). GitHub's build machines start programs at Low disk priority.
+  Run the suite from a shell at Low disk priority to check (`NtSetInformationProcess`, class 33, value 1 on the shell before running `dotnet test`).
+- A published tag is never moved after a release exists. The v0.6.0 tag was moved only because its first release build failed and nothing had been released from it.
+- Pass multi-line commit messages to git with `git commit -F file`; PowerShell 5.1 splits a quoted message at double quotes.
 
 ## Continuation Instructions
 If context or usage limits halt this session, the next session must:
 1. Read `HANDOFF.md` to identify the last uncompleted item.
-2. Resume implementation starting directly from the unchecked item.
-3. Update this file upon completing each subsequent task.
+2. Resume from the first unchecked item (for network monitoring, after the user's decisions).
+3. Update this file as each task is done.

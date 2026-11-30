@@ -48,6 +48,7 @@ internal sealed partial class MainForm
         bool disk = on && _current == 2;                                  // the Performance page; nothing is read for the disk anywhere else
         _diskSampler.WantUsers = disk;
         _diskSampler.Enabled = disk;
+        UpdateNetworkSampling(on && _current == NetworkPage);
         if (!disk) { _diskRecent.Clear(); _diskTipShown = false; }
     }
 }

@@ -20,6 +20,13 @@ internal sealed class Detector
     private readonly Dictionary<int, string?> _pathCache = new();
     private readonly Dictionary<string, string?> _companyCache = new(StringComparer.OrdinalIgnoreCase);
 
+    // Connections come and go, so a network finding is remembered for as long as its program runs: otherwise it would
+    // vanish (and notify again) every time a connection closed and reopened.
+    private sealed record NetSeen(string Name, string? Path, DateTime? Start, Dictionary<NetRule, string> Why);
+    private readonly Dictionary<int, NetSeen> _net = new();
+    private readonly NetworkLists _netLists;
+    private readonly Func<List<NetConnection>> _connections;
+
     // Names that real Windows components use. A program with one of these names running from somewhere else is a classic disguise.
     private static readonly HashSet<string> SystemNames = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -32,9 +39,11 @@ internal sealed class Detector
         "\\Temp\\", "\\Downloads\\", "\\$Recycle.Bin\\", "\\Users\\Public\\", "\\AppData\\Local\\Temp\\",
     };
 
-    public Detector(Settings s, PatternList block, PatternList excl)
+    public Detector(Settings s, PatternList block, PatternList excl, NetworkLists? netLists = null, Func<List<NetConnection>>? connections = null)
     {
         _s = s; _block = block; _excl = excl;
+        _netLists = netLists ?? Config.Net;
+        _connections = connections ?? NetworkTable.Read;
     }
 
     public List<Finding> Scan()
@@ -48,6 +57,13 @@ internal sealed class Detector
         int fgPid = (int)fgPidU;
 
         var winsByPid = wins.GroupBy(w => (int)w.Pid).ToDictionary(g => g.Key, g => g.ToList());
+        Dictionary<int, List<NetConnection>> netByPid = new();
+        if (_s.Network == Handling.Off) _net.Clear();
+        else
+        {
+            try { netByPid = _connections().GroupBy(c => c.Pid).ToDictionary(g => g.Key, g => g.ToList()); }
+            catch (Exception ex) { Log.Write("could not read the connection list: " + ex.Message); }
+        }
         var procInfo = new Dictionary<int, (string Name, string? Path)>();
         var alive = new HashSet<int>();
 
@@ -75,13 +91,19 @@ internal sealed class Detector
                 bool inWinDir = Safety.IsInWindowsDir(path);
                 bool isForeground = pid == fgPid;
 
+                netByPid.TryGetValue(pid, out var nc);
+                if (_s.Network != Handling.Off) NoteNetwork(p, name, path, nc);
+                // a program flagged below for another reason also says that it is talking to the internet
+                string online = nc != null && nc.Any(c => c.State == "Established" && c.Remote != null && NetworkTable.ScopeOf(c.Remote.Address) == NetScope.Internet)
+                    ? "; it is connected to the internet" : "";
+
                 // 1. analytics / telemetry (explicit blocklist) ---------------------------------
                 if (_s.Analytics != Handling.Off)
                 {
                     string? hit = _block.Match(name, path);
                     if (hit != null)
                     {
-                        results.Add(Make(Category.Analytics, p, name, path, $"matches blocklist entry \"{hit}\""));
+                        results.Add(Make(Category.Analytics, p, name, path, $"matches blocklist entry \"{hit}\"{online}"));
                         ClearState(pid);
                         continue;
                     }
@@ -112,7 +134,7 @@ internal sealed class Detector
                     var (score, why) = Score(name, path, hasRealWindow);
                     if (score >= _s.WeirdScoreThreshold)
                     {
-                        results.Add(Make(Category.Weird, p, name, path, $"score {score}: {string.Join("; ", why)}"));
+                        results.Add(Make(Category.Weird, p, name, path, $"score {score}: {string.Join("; ", why)}{online}"));
                         continue;
                     }
                 }
@@ -192,6 +214,20 @@ internal sealed class Detector
             foreach (var h in _popupSeen.Keys.Where(h => !stillThere.Contains(h)).ToList()) _popupSeen.Remove(h);
         }
 
+        // network findings, unless the program is already listed as analytics or suspicious (that entry covers it)
+        foreach (var pid in _net.Keys.Where(k => !alive.Contains(k)).ToList()) _net.Remove(pid);
+        var listed = results.Where(f => f.Category is Category.Analytics or Category.Weird).Select(f => f.Pid).ToHashSet();
+        foreach (var (pid, seen) in _net)
+        {
+            var reasons = seen.Why.Where(w => NetworkRules.IsOn(w.Key, _s)).OrderBy(w => w.Key).Select(w => w.Value).ToList();
+            if (reasons.Count == 0 || listed.Contains(pid)) continue;
+            results.Add(new Finding
+            {
+                Key = $"{Category.Network}:{pid}", Category = Category.Network, Pid = pid, ProcName = seen.Name, Path = seen.Path, ProcStart = seen.Start,
+                Reason = "This program " + string.Join("; it ", reasons),
+            });
+        }
+
         // forget state of processes that went away
         foreach (var pid in _cpu.Keys.Where(k => !alive.Contains(k)).ToList()) _cpu.Remove(pid);
         foreach (var pid in _hungSince.Keys.Where(k => !alive.Contains(k)).ToList()) _hungSince.Remove(pid);
@@ -211,7 +247,21 @@ internal sealed class Detector
 
     private void ClearState(int pid)
     {
-        _hungSince.Remove(pid); _hogSince.Remove(pid); _cpu.Remove(pid);
+        _hungSince.Remove(pid); _hogSince.Remove(pid); _cpu.Remove(pid); _net.Remove(pid);
+    }
+
+    private void NoteNetwork(Process p, string name, string? path, List<NetConnection>? connections)
+    {
+        if (_netLists.Trusted.Match(name, path) != null) { _net.Remove(p.Id); return; }
+        DateTime? start = null;
+        try { start = p.StartTime; } catch { /* access denied */ }
+        if (_net.TryGetValue(p.Id, out var seen) && seen.Start != start) { _net.Remove(p.Id); seen = null; }    // the id was reused
+        if (connections == null) return;
+
+        var why = NetworkRules.Reasons(name, path, connections, () => NetworkRules.Signed(path), _s, _netLists);
+        if (why.Count == 0) return;
+        if (seen == null) _net[p.Id] = seen = new NetSeen(name, path, start, new());
+        foreach (var (rule, text) in why) seen.Why[rule] = text;
     }
 
     private string? GetPath(int pid)

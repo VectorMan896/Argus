@@ -43,6 +43,20 @@ internal static class PerfCli
             return;
         }
 
+        if (o.Network)
+        {
+            var programs = NetProgram.Snapshot(Config.Settings, Config.Excl, Config.Net);
+            P($"Network (read-only): {programs.Count} programs with connections, {programs.Count(x => x.Reasons.Count > 0)} stand out.");
+            foreach (var g in programs)
+            {
+                var ports = string.Join(",", g.ListeningPorts.Take(8));
+                P($"  {g.Name,-28} connected {g.Established,3}  internet hosts {g.Hosts,3}  listening [{ports}]" +
+                  (g.Protected ? "  (Windows)" : g.Trusted ? "  (trusted)" : g.Excluded ? "  (excluded)" : ""));
+                foreach (var why in g.Reasons) P($"      ! it {why}");
+            }
+            return;
+        }
+
         if (o.Disk)
         {
             using var meter = new DiskMeter();
